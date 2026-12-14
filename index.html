@@ -44,6 +44,12 @@ canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;di
 .rat button{border:3px solid #123f8f;background:#12306bcc;border-radius:14px;padding:8px 14px;font-size:16px}
 .rat button.on{background:#ffb300;border-color:#c56a00}
 .ov{position:absolute;top:0;right:0;bottom:0;left:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0a2a5ccc;text-align:center;z-index:5}
+.fbx{width:min(78vw,290px);max-height:92%;aspect-ratio:1/1;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:12px;background:#fff;color:#12306b;border:4px solid #123f8f;border-radius:22px;box-shadow:0 8px 0 #0004;text-align:left}
+.fbh{display:flex;justify-content:space-between;align-items:center;font-size:20px}
+.fbc{width:34px;height:34px;font-size:16px;flex:none}
+#fbt{flex:1;min-height:0;width:100%;box-sizing:border-box;border:2px solid #9bbcf0;border-radius:12px;padding:8px;font:16px/1.3 system-ui,sans-serif;color:#12306b;background:#f3f8ff;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#fbm{font-size:12px;opacity:.7;min-height:15px}
+.fbx .bl{width:100%;height:46px;font-size:19px;flex:none}
 .ov.on{display:flex}.ov .bl,.ov .big{width:min(80%,280px)}.ov .big{height:62px;font-size:22px}
 #tt{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#12306bee;padding:10px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;text-align:center;width:max-content;max-width:86%}
 .sl{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:17px}.sl input{flex:1;accent-color:#ffb300}#set .col{justify-content:flex-start;overflow:auto;gap:8px;touch-action:pan-y;padding:4px 2px}#set .bl{height:46px;font-size:18px;flex:none}#set .big{flex:none}
@@ -70,7 +76,7 @@ button{touch-action:manipulation}
 <section class="scr on" id="menu">
  <div class="top"><div class="pill"><i class="coin"></i><span id="coins">0</span></div><button class="round" onclick="go('set')">⚙</button></div>
  <h1><span>Island</span><span class="y">Conquest</span></h1>
- <div class="col"><button class="big" onclick="startLevel(S.un)">▶ Начать игру</button><button class="bl" onclick="go('rnd')">🎲 Случайная карта</button><button class="bl" onclick="go('lev')">Уровни</button><button class="bl" onclick="go('set')">Настройки</button><button class="bl" onclick="quit()">Закрыть</button></div>
+ <div class="col"><button class="big" onclick="startLevel(S.un)">▶ Начать игру</button><button class="bl" onclick="go('rnd')">🎲 Случайная карта</button><button class="bl" onclick="go('lev')">Уровни</button><button class="bl" onclick="go('set')">Настройки</button><button class="bl" onclick="openFb()">💬 Отзывы</button><button class="bl" onclick="quit()">Закрыть</button></div>
 
 </section>
 <section class="scr" id="lev"><h2>Уровни</h2><div class="grid" id="grid"></div><button class="bl" style="width:200px" onclick="go('menu')">← Назад</button></section>
@@ -83,6 +89,7 @@ button{touch-action:manipulation}
  <div class="ov" id="pz"><h2>Пауза</h2><button class="big" onclick="pause(0)">Продолжить</button><button class="bl" onclick="restartL()">Заново</button><button class="bl" onclick="go('menu')">В меню</button></div>
  <div class="ov" id="rs"><h2 id="rt"></h2><div id="rst" style="line-height:1.6"></div><button class="big" id="rn" onclick="nextL()">Дальше</button><button class="bl" onclick="restartL()">Играть снова</button><button class="bl" onclick="go('menu')">В главное меню</button></div>
 </section>
+<div class="ov" id="fb" style="position:fixed;z-index:30"><div class="fbx"><div class="fbh"><b>Ваш отзыв</b><button class="round fbc" onclick="closeFb()">✕</button></div><textarea id="fbt" maxlength="500" placeholder="Что понравилось? Что исправить?" oninput="fbCnt()"></textarea><div id="fbm"></div><button class="bl" id="fbs" onclick="sendFb()">Отправить</button></div></div>
 <div id="tt"></div>
 <script>
 const $=id=>document.getElementById(id),COL=['#cfd6dc','#2f7de1','#e53935','#43a047','#fb8c00'],BR=['#ffffff','#2d7dff','#ff4d4d','#3dff7a','#ffb300'],LD=l=>l<5?1:l<8?2:3,LNP=l=>l<3?1:l<6?2:3;
@@ -158,6 +165,32 @@ function tone(f,d=.12,t='sine',v){if(!S.snd)return;try{AC=AC||new(window.AudioCo
 let mus=0;function music(){if(mus)return;mus=setInterval(()=>{if(!S.snd||!S.vm||!G||!G.on||G.paused)return;tone([262,294,330,392,440,523][Math.random()*6|0],1.2,'sine',S.vm*.12)},700)}
 function toast(m,ms=2800){const t=$('tt');t.textContent=m;t.style.opacity=1;clearTimeout(t.h);t.h=setTimeout(()=>t.style.opacity=0,ms)}
 function hint(k,m){if(S.tut[k])return;S.tut[k]=1;save();toast(m,4000)}
+/* ===== Отзывы ===== */
+const FB_FORM='263470835222051',REVIEW_URL='https://submit.jotform.com/submit/'+FB_FORM; // форма Jotform для приёма отзывов
+function fbMsg(m){$('fbm').textContent=m}
+function fbCnt(){fbMsg($('fbt').value.length+' / 500')}
+function openFb(){tone(400,.06,'triangle');try{$('fbt').value=localStorage.getItem('ic_fbd')||''}catch(e){}fbCnt();$('fb').classList.add('on')}
+function closeFb(){try{localStorage.setItem('ic_fbd',$('fbt').value)}catch(e){}$('fb').classList.remove('on');$('fbt').blur()}
+function fbQ(){try{return JSON.parse(localStorage.getItem('ic_fbq'))||[]}catch(e){return[]}}
+function fbSetQ(q){try{localStorage.setItem('ic_fbq',JSON.stringify(q.slice(-5)))}catch(e){}}
+async function fbPost(p){const f=new URLSearchParams();f.set('formID',FB_FORM);f.set('q2_input2',p.message);f.set('q3_input3',p.user);f.set('q4_input4',String(p.level));f.set('q5_input5',String(p.coins));f.set('q6_input6',p.platform);f.set('q7_input7',p.date);await fetch(REVIEW_URL,{method:'POST',mode:'no-cors',body:f})}
+async function fbFlush(){if(!REVIEW_URL)return;const q=fbQ();if(!q.length)return;const rest=[];for(const p of q){try{await fbPost(p)}catch(e){rest.push(p)}}fbSetQ(rest)}
+async function sendFb(){
+  const ta=$('fbt'),t=ta.value.trim();
+  if(t.length<3){fbMsg('Напишите хотя бы пару слов');return}
+  let last=0;try{last=+localStorage.getItem('ic_fbts')||0}catch(e){}
+  if(Date.now()-last<30000){fbMsg('Подождите полминуты и отправьте снова');return}
+  const w=tgApp(),u=(w&&w.initDataUnsafe&&w.initDataUnsafe.user)||{};
+  const p={message:t,user:u.username?'@'+u.username:(u.id?'id '+u.id:'гость'),level:S.un,coins:S.coins,platform:w?w.platform:'web',date:new Date().toISOString()};
+  const b=$('fbs');b.disabled=true;fbMsg('Отправляем…');
+  let ok=false;
+  if(REVIEW_URL){try{await fbPost(p);ok=true}catch(e){}}
+  if(!ok){const q=fbQ();q.push(p);fbSetQ(q)}
+  try{localStorage.setItem('ic_fbts',Date.now());localStorage.removeItem('ic_fbd')}catch(e){}
+  ta.value='';b.disabled=false;$('fb').classList.remove('on');ta.blur();
+  toast(ok?'Спасибо за отзыв! ❤':'Отзыв сохранён и будет отправлен позже')
+}
+addEventListener('online',fbFlush);
 function tgApp(){const w=window.Telegram&&window.Telegram.WebApp;if(!w||!w.platform||w.platform==='unknown')return null;return w}
 function haptic(kind){try{const w=tgApp();w&&w.HapticFeedback&&w.HapticFeedback.impactOccurred(kind||'light')}catch(e){}}
 function quit(){const w=tgApp();if(w&&w.close){try{w.close();return}catch(e){}}toast('В Telegram закройте мини-приложение кнопкой «Закрыть»')}
@@ -607,7 +640,7 @@ const unlock=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)
 ['pointerdown','touchend','click'].forEach(n=>document.addEventListener(n,unlock,{passive:true}));
 addEventListener('pagehide',()=>{if(G&&G.on)pause(1)});
 applyQ();setUI();requestAnimationFrame(frame);
-setTimeout(cloudPull,400);
+setTimeout(cloudPull,400);setTimeout(fbFlush,1500);
 (function wireTg(){
   const w=window.Telegram&&window.Telegram.WebApp;
   if(!w)return;
@@ -620,6 +653,7 @@ setTimeout(cloudPull,400);
     if(w.BackButton){
       w.BackButton.show();
       w.BackButton.onClick(()=>{
+        if($('fb').classList.contains('on')){closeFb();return}
         const gameOn=$('game').classList.contains('on');
         const paused=$('pz').classList.contains('on')||$('rs').classList.contains('on');
         if(gameOn&&!paused)pause(1);
